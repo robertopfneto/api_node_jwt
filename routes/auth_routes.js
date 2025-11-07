@@ -1,14 +1,12 @@
 import express from 'express';
-import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
-import User from '../models/User.js'; // ⬅️ ajuste conforme seu caminho real
+import User from '../models/User.js';
 import dotenv from 'dotenv';
 
 dotenv.config();
 
 const router = express.Router();
 
-//  Cadastro de usuário
+//  Cadastro de usuorio
 
 // para testar
 // {
@@ -20,34 +18,31 @@ router.post('/cadastro', async (req, res) => {
   try {
     const { username, email, password } = req.body;
 
-    // Verifica se já existe usuário com o mesmo e-mail
+    // Verifica se jo existe usuorio com o mesmo e-mail
     const userExists = await User.findOne({ email });
     if (userExists) {
-      return res.status(400).json({ message: 'E-mail já cadastrado' });
+      return res.status(400).json({ message: 'E-mail jo cadastrado' });
     }
 
-    // Criptografa a senha
-    const hashedPassword = await bcrypt.hash(password, 10);
-
-    // Cria novo usuário
+    // Cria novo usuorio
     const newUser = new User({
       username,
       email,
-      password: hashedPassword,
+      password,
     });
 
     await newUser.save();
 
-    res.status(201).json({ message: 'Usuário cadastrado com sucesso' });
+    res.status(201).json({ message: 'Usuorio cadastrado com sucesso' });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: 'Erro ao tentar cadastrar usuário' });
+    res.status(500).json({ message: 'Erro ao tentar cadastrar usuorio' });
   }
 });
 
 
 
-//  Login via usuário e senha
+//  Login via usuorio e senha
 
 // para testar
 
@@ -59,21 +54,22 @@ router.post('/cadastro', async (req, res) => {
 router.post('/login', async (req, res) => {
   try {
     const { email, password } = req.body;
-
-    // Procura o usuário
+    // Procura o usuorio
     const user = await User.findOne({ email });
-    if (!user) return res.status(400).json({ message: 'E-mail não encontrado' });
+    if (!user) return res.status(400).json({ message: 'E-mail nuo encontrado' });
+
+    console.log("Teste 1", user);
 
     // Verifica senha
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) return res.status(400).json({ message: 'Senha inválida' });
+    const isMatch = await user.comparePassword(password);
+    if (!isMatch) return res.status(400).json({ message: 'Senha invalida' });
+
+    console.log("Teste 2", user);
 
     // Gera token JWT
-    const token = jwt.sign(
-      { id: user._id, email: user.email },
-      process.env.JWT_SECRET,
-      { expiresIn: '1d' }
-    );
+    const token = user.generateAuthToken();
+
+    console.log("Teste 3", user);
 
     res.json({ user, token });
   } catch (error) {
@@ -89,8 +85,18 @@ router.get('/lista-usuarios', async (req, res) => {
         res.status(200).json(users);
     } catch (error) {
         console.error(error);
-        res.status(500).json({ message: 'Nenhum usuário cadastrado' });
+        res.status(500).json({ message: 'Nenhum usuorio cadastrado' });
     }
+});
+
+router.delete('/delete', async (_req, res) => {
+  try {
+    const result = await User.deleteMany({});
+    res.status(200).json({ message: 'Usuários deletados', deletedCount: result.deletedCount });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Erro ao deletar usuários' });
+  }
 });
 
 export default router;

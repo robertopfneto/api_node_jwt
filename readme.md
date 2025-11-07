@@ -1,1 +1,2 @@
-npm install express mongoose bcryptjs jsonwebtoken dotenv
+npm install express mongoose bcryptjs jsonwebtoken dotenv nodemon
+ 

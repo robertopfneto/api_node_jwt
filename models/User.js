@@ -18,14 +18,19 @@ userSchema.pre('save', async function (next) {
 });
 
 userSchema.methods.comparePassword = async function (possiblePassword) {
-  if (!possiblePassword) throw new Error('Senha não fornecida');
+  if (!possiblePassword) throw new Error('Senha nao fornecida');
   return bcrypt.compare(possiblePassword, this.password);
 };
 
 userSchema.methods.generateAuthToken = function () {
+  const secret = process.env.JWT_SECRET || process.env.JWT_KEY;
+  if (!secret) {
+    throw new Error('JWT secret is not configured');
+  }
+
   return jwt.sign(
     { userId: this._id, email: this.email, role: this.role },
-    process.env.JWT_SECRET,
+    secret,
     { expiresIn: '1h' }
   );
 };
